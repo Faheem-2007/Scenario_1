@@ -1,0 +1,21 @@
+ProductID,ProductName,Category,QuantitySold,UnitPrice,TotalPrice,Date,SalesCategory
+1,Widget A,Gadgets,10,20.0,200.0,2023-07-01,Medium
+2,Widget B,Gadgets,5,30.0,150.0,2023-07-01,Medium
+3,Gizmo A,Widgets,7,25.0,175.0,2023-07-02,Medium
+4,Faheem,Widgets,2,40.0,80.0,2023-07-02,Low
+5,Doohickey A,Tools,3,15.0,45.0,2023-07-03,Low
+6,Widget C,Gadgets,12,22.0,264.0,2023-07-03,High
+7,Gizmo C,Widgets,8,35.0,280.0,2023-07-04,High
+8,Doohickey B,Tools,6,18.0,108.0,2023-07-04,Medium
+9,Widget D,Gadgets,15,28.0,420.0,2023-07-05,High
+10,Gizmo D,Widgets,4,50.0,200.0,2023-07-05,Medium
+11,Doohickey C,Tools,9,12.0,108.0,2023-07-06,Medium
+12,Widget E,Gadgets,20,25.0,500.0,2023-07-06,High
+13,Gizmo E,Widgets,11,30.0,330.0,2023-07-07,High
+14,Doohickey D,Tools,7,20.0,140.0,2023-07-07,Medium
+15,Widget F,Gadgets,3,45.0,135.0,2023-07-08,Medium
+16,Gizmo F,Widgets,6,38.0,228.0,2023-07-08,Medium
+17,Doohickey E,Tools,14,10.0,140.0,2023-07-09,Medium
+18,Widget G,Gadgets,18,32.0,576.0,2023-07-09,High
+19,Gizmo G,Widgets,5,42.0,210.0,2023-07-10,Medium
+20,Doohickey F,Tools,10,16.0,160.0,2023-07-10,Medium
