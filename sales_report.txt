@@ -3,13 +3,13 @@ Retail Sales Analysis Report
 Source file: sales_data.csv
 Records analyzed: 20
 Date range: 2023-07-01 to 2023-07-10
-Total sales: $4,449.00
-Average daily revenue: $444.90
+Total sales: $4449.0
+Average daily revenue: $444.9
 Best-selling product: Widget E (20 units)
 
 Data Quality Notes
 ------------------
-All TotalPrice values match QuantitySold * UnitPrice.
+All TotalPrice values look correct.
 
 Daily Sales and Growth
 ----------------------

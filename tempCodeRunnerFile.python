@@ -1,0 +1,448 @@
+import os
+import re
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+os.environ["MPLCONFIGDIR"] = os.path.join(os.getcwd(), ".matplotlib-cache")
+os.environ["XDG_CACHE_HOME"] = os.path.join(os.getcwd(), ".cache")
+
+
+class SalesAnalysis:
+
+    def __init__(self, filename):
+        self.filename = filename
+        self.df = pd.read_csv(filename, parse_dates=["Date"])
+        print("Loaded", len(self.df), "records from", filename)
+
+    def total_sales(self):
+        total = self.df["TotalPrice"].sum()
+        print("Total Sales: $" + str(round(total, 2)))
+        return total
+
+    def average_sales_per_day(self):
+        daily = self.df.groupby("Date")["TotalPrice"].sum()
+        avg = daily.mean()
+        print("\nAverage Sales Per Day:")
+        print("$" + str(round(avg, 2)))
+        return avg
+
+    def sales_trends(self):
+        trends = self.df.groupby("Date")["TotalPrice"].sum().reset_index()
+        trends = trends.rename(columns={"TotalPrice": "DailyTotal"})
+        print("\nSales Trends (Daily Totals):")
+        print(trends.to_string(index=False))
+        return trends
+
+    def validate_total_prices(self):
+        df2 = self.df.copy()
+        df2["ExpectedTotal"] = df2["QuantitySold"] * df2["UnitPrice"]
+        df2["ExpectedTotal"] = df2["ExpectedTotal"].round(2)
+        df2["Difference"] = (df2["TotalPrice"] - df2["ExpectedTotal"]).round(2)
+
+        issues = df2[df2["Difference"].abs() > 0.01]
+
+        print("\nTotal Price Validation:")
+        if len(issues) == 0:
+            print("All rows look fine.")
+        else:
+            print("These rows have problems:")
+            print(issues[["ProductID", "ProductName", "QuantitySold", "UnitPrice", "TotalPrice", "ExpectedTotal", "Difference"]].to_string(index=False))
+
+        return issues
+
+    def categorize_sales(self):
+        categories = []
+        for i in range(len(self.df)):
+            price = self.df["TotalPrice"].iloc[i]
+            if price >= 250:
+                categories.append("High")
+            elif price >= 100:
+                categories.append("Medium")
+            else:
+                categories.append("Low")
+
+        self.df["SalesCategory"] = categories
+
+        print("\nSales Categories:")
+        print(self.df[["ProductName", "TotalPrice", "SalesCategory"]].to_string(index=False))
+        return self.df
+
+    def clean_product_names(self):
+        cleaned = []
+        for name in self.df["ProductName"]:
+            name = str(name).strip()
+            name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)
+            name = name.title()
+            cleaned.append(name)
+
+        self.df["ProductName"] = cleaned
+        print("\nCleaned Product Names:")
+        print(self.df["ProductName"].tolist())
+        return self.df
+
+    def summary(self):
+        print("\nSales Analysis Summary")
+        print("File:", self.filename)
+        print("Records:", len(self.df))
+        print("Date Range:", str(self.df["Date"].min().date()), "to", str(self.df["Date"].max().date()))
+        print("Total Sales: $" + str(round(self.df["TotalPrice"].sum(), 2)))
+        print("Categories:", ", ".join(self.df["Category"].unique()))
+
+        text = (
+            "File: " + self.filename + "\n"
+            + "Records: " + str(len(self.df)) + "\n"
+            + "Total Sales: $" + str(round(self.df["TotalPrice"].sum(), 2))
+        )
+        return text
+
+    def export_summary_csv(self, output_path="sales_summary.csv"):
+        summary_df = self.df.groupby("Category").agg(
+            TotalQuantity=("QuantitySold", "sum"),
+            TotalRevenue=("TotalPrice", "sum"),
+            AvgUnitPrice=("UnitPrice", "mean"),
+            NumProducts=("ProductID", "nunique")
+        ).reset_index()
+
+        summary_df.to_csv(output_path, index=False)
+        print("\nSummary saved to", output_path)
+        return output_path
+
+
+class AdvancedSalesAnalysis(SalesAnalysis):
+
+    def __init__(self, filename):
+        super().__init__(filename)
+        print("AdvancedSalesAnalysis ready.")
+
+    def best_selling_product(self):
+        product_qty = self.df.groupby("ProductName")["QuantitySold"].sum().reset_index()
+        product_qty = product_qty.sort_values("QuantitySold", ascending=False)
+        best = product_qty.iloc[0]
+        print("\nBest Selling Product:", best["ProductName"], "with", best["QuantitySold"], "units")
+        return best
+
+    def total_sales_by_day(self):
+        by_day = self.df.groupby("Date").agg(
+            ItemsSold=("QuantitySold", "sum"),
+            DailyRevenue=("TotalPrice", "sum")
+        ).reset_index()
+
+        print("\nTotal Sales by Day:")
+        print(by_day.to_string(index=False))
+        return by_day
+
+    def sales_growth_rate(self):
+        by_day = self.total_sales_by_day()
+        by_day["GrowthRate(%)"] = by_day["DailyRevenue"].pct_change() * 100
+        by_day["GrowthRate(%)"] = by_day["GrowthRate(%)"].round(2)
+
+        print("\nSales Growth Rate:")
+        print(by_day[["Date", "DailyRevenue", "GrowthRate(%)"]].to_string(index=False))
+        return by_day
+
+    def summary(self):
+        # call the parent summary first
+        base_text = super().summary()
+
+        product_qty = self.df.groupby("ProductName")["QuantitySold"].sum()
+        best_product = product_qty.idxmax()
+        best_qty = product_qty.max()
+
+        daily = self.df.groupby("Date")["TotalPrice"].sum()
+        best_day = daily.idxmax()
+        best_day_rev = daily.max()
+
+        cat_rev = self.df.groupby("Category")["TotalPrice"].sum()
+        top_cat = cat_rev.idxmax()
+
+        print("\nAdvanced Info:")
+        print("Best Selling Product:", best_product, "(", best_qty, "units )")
+        print("Best Day:", str(best_day.date()), "- $" + str(round(best_day_rev, 2)))
+        print("Top Category:", top_cat, "- $" + str(round(cat_rev[top_cat], 2)))
+        print("Avg Daily Revenue: $" + str(round(daily.mean(), 2)))
+
+        full_text = base_text + "\nBest Product: " + best_product
+        return full_text
+
+    def category_list_operations(self):
+        categories = sorted(self.df["Category"].unique().tolist())
+        product_names = self.df["ProductName"].unique().tolist()
+
+        products_per_category = {}
+        for cat in categories:
+            products_in_cat = []
+            for p in product_names:
+                cat_of_product = self.df[self.df["ProductName"] == p]["Category"].iloc[0]
+                if cat_of_product == cat:
+                    products_in_cat.append(p)
+            products_per_category[cat] = products_in_cat
+
+        upper_categories = []
+        for c in categories:
+            upper_categories.append(c.upper())
+
+        reversed_products = product_names[::-1]
+
+        result = {
+            "categories": categories,
+            "upper_categories": upper_categories,
+            "products_per_category": products_per_category,
+            "product_count": len(product_names),
+            "reversed_products": reversed_products
+        }
+
+        print("\nCategory and List Operations:")
+        for key in result:
+            print(" ", key, ":", result[key])
+
+        return result
+
+    def export_detailed_csv(self, output_path="sales_detailed_summary.csv"):
+        self.categorize_sales()
+        self.clean_product_names()
+        self.df.to_csv(output_path, index=False)
+        print("\nDetailed data saved to", output_path)
+        return output_path
+
+    def export_text_report(self, output_path="sales_report.txt"):
+        validation_issues = self.validate_total_prices()
+
+        daily_sales = self.df.groupby("Date").agg(
+            ItemsSold=("QuantitySold", "sum"),
+            DailyRevenue=("TotalPrice", "sum")
+        ).reset_index()
+        daily_sales["GrowthRate(%)"] = (daily_sales["DailyRevenue"].pct_change() * 100).round(2)
+
+        category_sales = self.df.groupby("Category").agg(
+            TotalQuantity=("QuantitySold", "sum"),
+            TotalRevenue=("TotalPrice", "sum")
+        ).sort_values("TotalRevenue", ascending=False).reset_index()
+
+        product_qty = self.df.groupby("ProductName")["QuantitySold"].sum()
+        best_product = product_qty.idxmax()
+        best_quantity = product_qty.max()
+
+        lines = []
+        lines.append("Retail Sales Analysis Report")
+        lines.append("=" * 28)
+        lines.append("Source file: " + self.filename)
+        lines.append("Records analyzed: " + str(len(self.df)))
+        lines.append("Date range: " + str(self.df["Date"].min().date()) + " to " + str(self.df["Date"].max().date()))
+        lines.append("Total sales: $" + str(round(self.df["TotalPrice"].sum(), 2)))
+        lines.append("Average daily revenue: $" + str(round(daily_sales["DailyRevenue"].mean(), 2)))
+        lines.append("Best-selling product: " + str(best_product) + " (" + str(best_quantity) + " units)")
+        lines.append("")
+        lines.append("Data Quality Notes")
+        lines.append("-" * 18)
+
+        if len(validation_issues) == 0:
+            lines.append("All TotalPrice values look correct.")
+        else:
+            lines.append("Some rows need review:")
+            lines.append(validation_issues[["ProductID", "ProductName", "TotalPrice", "ExpectedTotal", "Difference"]].to_string(index=False))
+
+        lines.append("")
+        lines.append("Daily Sales and Growth")
+        lines.append("-" * 22)
+        lines.append(daily_sales.to_string(index=False))
+        lines.append("")
+        lines.append("Category Revenue Summary")
+        lines.append("-" * 24)
+        lines.append(category_sales.to_string(index=False))
+
+        with open(output_path, "w") as f:
+            f.write("\n".join(lines))
+
+        print("\nReport saved to", output_path)
+        return output_path
+
+
+class SalesVisualiser:
+
+    def __init__(self, analysis, output_dir="charts"):
+        self.analysis = analysis
+        self.output_dir = output_dir
+
+        if not os.path.exists(output_dir):
+            os.makedirs(output_dir)
+
+        plt.rcParams["figure.facecolor"] = "#1e1e2e"
+        plt.rcParams["axes.facecolor"] = "#2b2b3d"
+        plt.rcParams["axes.edgecolor"] = "#444466"
+        plt.rcParams["axes.labelcolor"] = "#ccccdd"
+        plt.rcParams["xtick.color"] = "#aaaacc"
+        plt.rcParams["ytick.color"] = "#aaaacc"
+        plt.rcParams["text.color"] = "#ddddee"
+        plt.rcParams["grid.color"] = "#3a3a55"
+        plt.rcParams["grid.alpha"] = 0.5
+        plt.rcParams["font.size"] = 11
+
+    def save_chart(self, fig, name):
+        path = os.path.join(self.output_dir, name)
+        fig.savefig(path, dpi=150, bbox_inches="tight")
+        plt.close(fig)
+        print("Chart saved:", path)
+        return path
+
+    def plot_sales_trends(self):
+        trends = self.analysis.sales_trends()
+
+        fig, ax = plt.subplots(figsize=(10, 5))
+        ax.plot(trends["Date"], trends["DailyTotal"], marker="o", linewidth=2.5, color="#7c7aff",
+                markerfacecolor="#ff79c6", markeredgecolor="white", markersize=8)
+        ax.fill_between(trends["Date"], trends["DailyTotal"], alpha=0.15, color="#7c7aff")
+        ax.set_title("Sales Trends Over Time", fontsize=16, fontweight="bold")
+        ax.set_xlabel("Date")
+        ax.set_ylabel("Total Revenue ($)")
+        ax.grid(True, linestyle="--")
+        fig.autofmt_xdate()
+
+        return self.save_chart(fig, "sales_trends.png")
+
+    def plot_total_sales_by_day(self):
+        by_day = self.analysis.total_sales_by_day()
+
+        fig, ax = plt.subplots(figsize=(10, 5))
+        colors = plt.cm.plasma([i / len(by_day) for i in range(len(by_day))])
+        bars = ax.bar(by_day["Date"].dt.strftime("%b %d"), by_day["DailyRevenue"],
+                      color=colors, edgecolor="#222244", linewidth=0.8)
+
+        for bar in bars:
+            height = bar.get_height()
+            ax.text(bar.get_x() + bar.get_width() / 2, height + 8,
+                    "$" + str(round(height)), ha="center", va="bottom", fontsize=9, fontweight="bold")
+
+        ax.set_title("Total Sales by Day", fontsize=16, fontweight="bold")
+        ax.set_xlabel("Date")
+        ax.set_ylabel("Revenue ($)")
+        ax.grid(axis="y", linestyle="--")
+
+        return self.save_chart(fig, "sales_by_day.png")
+
+    def plot_sales_by_category(self):
+        cat_sales = self.analysis.df.groupby("Category")["TotalPrice"].sum().sort_values()
+
+        fig, ax = plt.subplots(figsize=(8, 5))
+        colors = ["#50fa7b", "#8be9fd", "#ff79c6"]
+        ax.barh(cat_sales.index, cat_sales.values, color=colors[:len(cat_sales)],
+                edgecolor="#222244", height=0.5)
+
+        for i in range(len(cat_sales)):
+            val = cat_sales.values[i]
+            ax.text(val + 10, i, "$" + str(round(val)), va="center", fontweight="bold")
+
+        ax.set_title("Total Revenue by Category", fontsize=16, fontweight="bold")
+        ax.set_xlabel("Revenue ($)")
+        ax.grid(axis="x", linestyle="--")
+
+        return self.save_chart(fig, "sales_by_category.png")
+
+    def plot_growth_rate(self):
+        growth = self.analysis.sales_growth_rate()
+
+        fig, ax1 = plt.subplots(figsize=(10, 5))
+        ax1.bar(growth["Date"].dt.strftime("%b %d"), growth["DailyRevenue"],
+                color="#6272a4", alpha=0.6, label="Daily Revenue")
+        ax1.set_ylabel("Revenue ($)")
+        ax1.set_xlabel("Date")
+        ax1.grid(axis="y", linestyle="--")
+
+        ax2 = ax1.twinx()
+        ax2.plot(growth["Date"].dt.strftime("%b %d"), growth["GrowthRate(%)"],
+                 color="#ff5555", marker="D", linewidth=2, label="Growth Rate (%)")
+        ax2.set_ylabel("Growth Rate (%)")
+        ax2.axhline(0, color="#ff5555", linewidth=0.8, linestyle="--", alpha=0.5)
+
+        lines1, labels1 = ax1.get_legend_handles_labels()
+        lines2, labels2 = ax2.get_legend_handles_labels()
+        ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper left")
+
+        ax1.set_title("Daily Revenue and Growth Rate", fontsize=16, fontweight="bold")
+        fig.autofmt_xdate()
+
+        return self.save_chart(fig, "growth_rate.png")
+
+    def plot_category_distribution(self):
+        if "SalesCategory" not in self.analysis.df.columns:
+            self.analysis.categorize_sales()
+
+        dist = self.analysis.df["SalesCategory"].value_counts()
+
+        colors = []
+        for cat in dist.index:
+            if cat == "High":
+                colors.append("#ff79c6")
+            elif cat == "Medium":
+                colors.append("#FF0000")
+            else:
+                colors.append("#50fa7b")
+
+        fig, ax = plt.subplots(figsize=(7, 7))
+        ax.pie(dist.values, labels=dist.index, autopct="%1.1f%%", colors=colors,
+               startangle=140, textprops={"fontsize": 13, "fontweight": "bold"},
+               wedgeprops={"edgecolor": "#1e1e2e", "linewidth": 2})
+        ax.set_title("Sales Category Distribution", fontsize=16, fontweight="bold")
+
+        return self.save_chart(fig, "category_distribution.png")
+
+    def generate_all(self):
+        print("\nGenerating all charts...")
+        paths = []
+        paths.append(self.plot_sales_trends())
+        paths.append(self.plot_total_sales_by_day())
+        paths.append(self.plot_sales_by_category())
+        paths.append(self.plot_growth_rate())
+        paths.append(self.plot_category_distribution())
+        print("Done generating charts.")
+        return paths
+
+
+def demonstrate_polymorphism(analyses):
+    print("\nPolymorphism Demo - calling summary() on each object:")
+    for i in range(len(analyses)):
+        obj = analyses[i]
+        print("\nObject", i + 1, "-", type(obj).__name__)
+        obj.summary()
+
+
+def main():
+    csv_file = "sales_data.csv"
+
+    print("\nSTEP 1: Base SalesAnalysis")
+    base = SalesAnalysis(csv_file)
+    base.validate_total_prices()
+    base.total_sales()
+    base.average_sales_per_day()
+    base.sales_trends()
+    base.categorize_sales()
+    base.clean_product_names()
+    base.export_summary_csv("sales_summary.csv")
+
+    print("\nSTEP 2: AdvancedSalesAnalysis")
+    advanced = AdvancedSalesAnalysis(csv_file)
+    advanced.best_selling_product()
+    advanced.total_sales_by_day()
+    advanced.sales_growth_rate()
+    advanced.category_list_operations()
+    advanced.export_detailed_csv("sales_detailed_summary.csv")
+    report_path = advanced.export_text_report("sales_report.txt")
+
+    print("\nSTEP 3: Polymorphism Demo")
+    base2 = SalesAnalysis(csv_file)
+    advanced2 = AdvancedSalesAnalysis(csv_file)
+    demonstrate_polymorphism([base2, advanced2])
+
+    print("\nSTEP 4: Charts")
+    viz = SalesVisualiser(advanced, output_dir="charts")
+    chart_paths = viz.generate_all()
+
+    print("\nDone!")
+    print("CSV files: sales_summary.csv, sales_detailed_summary.csv")
+    print("Report:", report_path)
+    print("Charts:", chart_paths)
+
+
+if __name__ == "__main__":
+    main()

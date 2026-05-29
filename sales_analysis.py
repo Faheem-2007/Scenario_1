@@ -99,7 +99,6 @@ class SalesAnalysis:
         print(self.df[["ProductName", "TotalPrice", "SalesCategory"]].to_string(index=False))
         return self.df
 
-    # -- String operations --------------------------------------------------
 
     def clean_product_names(self) -> pd.DataFrame:
         """
@@ -121,7 +120,7 @@ class SalesAnalysis:
         print(self.df["ProductName"].tolist())
         return self.df
 
-    # -- Summary (polymorphism target) --------------------------------------
+ 
 
     def summary(self) -> str:
         """Return a plain-text summary of the dataset."""
@@ -137,7 +136,7 @@ class SalesAnalysis:
         print(summary_text)
         return summary_text
 
-    # -- Export to CSV ------------------------------------------------------
+   
 
     def export_summary_csv(self, output_path: str = "sales_summary.csv") -> str:
         """Write a summarised DataFrame (grouped by Category) to CSV."""
@@ -156,9 +155,7 @@ class SalesAnalysis:
         return output_path
 
 
-# ---------------------------------------------------------------------------
-# Derived Class (Inheritance + Polymorphism)
-# ---------------------------------------------------------------------------
+
 class AdvancedSalesAnalysis(SalesAnalysis):
     """Extends SalesAnalysis with advanced metrics and richer summaries."""
 
@@ -166,7 +163,7 @@ class AdvancedSalesAnalysis(SalesAnalysis):
         super().__init__(filename)
         print("[AdvancedSalesAnalysis] Advanced layer initialised.")
 
-    # -- Advanced metrics ---------------------------------------------------
+    
 
     def best_selling_product(self) -> pd.Series:
         """Return the product with the highest total quantity sold."""
@@ -198,7 +195,7 @@ class AdvancedSalesAnalysis(SalesAnalysis):
         print(by_day[["Date", "DailyRevenue", "GrowthRate(%)"]].to_string(index=False))
         return by_day
 
-    # -- Polymorphism: overridden summary -----------------------------------
+    
 
     def summary(self) -> str:
         """

@@ -2,7 +2,7 @@ ProductID,ProductName,Category,QuantitySold,UnitPrice,TotalPrice,Date,SalesCateg
 1,Widget A,Gadgets,10,20.0,200.0,2023-07-01,Medium
 2,Widget B,Gadgets,5,30.0,150.0,2023-07-01,Medium
 3,Gizmo A,Widgets,7,25.0,175.0,2023-07-02,Medium
-4,Faheem,Widgets,2,40.0,80.0,2023-07-02,Low
+4,Gizmo B,Widgets,2,40.0,80.0,2023-07-02,Low
 5,Doohickey A,Tools,3,15.0,45.0,2023-07-03,Low
 6,Widget C,Gadgets,12,22.0,264.0,2023-07-03,High
 7,Gizmo C,Widgets,8,35.0,280.0,2023-07-04,High
